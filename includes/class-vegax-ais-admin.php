@@ -80,6 +80,7 @@ class Vegax_AIS_Admin {
 			'agent_name'            => Vegax_AIS_Safe::post_text( 'agent_name', 'Vegax Support' ),
 			'brand_color'           => Vegax_AIS_Safe::post_color( 'brand_color', '#07A87F' ),
 			'widget_enabled'        => Vegax_AIS_Safe::post_bool( 'widget_enabled' ),
+			'agent_ready_enabled'   => Vegax_AIS_Safe::post_bool( 'agent_ready_enabled' ),
 			'order_lookup_enabled'  => Vegax_AIS_Safe::post_bool( 'order_lookup_enabled' ),
 			'share_customer_email'  => Vegax_AIS_Safe::post_bool( 'share_customer_email' ),
 			'consent_sync'          => Vegax_AIS_Safe::post_bool( 'consent_sync' ),
@@ -462,6 +463,7 @@ class Vegax_AIS_Admin {
 			return;
 		}
 		$s         = Vegax_AIS_Settings::all();
+		$ar_log    = get_option( 'vegax_ais_agent_ready_log', array() );
 		$status    = Vegax_AIS_Settings::status();
 		$msg       = isset( $_GET['vegax_msg'] ) ? sanitize_text_field( wp_unslash( $_GET['vegax_msg'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display-only notice key, whitelisted against $notes and escaped before output.
 		$pair_note = (string) get_transient( 'vegax_ais_pair_msg' );
@@ -570,7 +572,20 @@ class Vegax_AIS_Admin {
 						<td>
 							<label><input type="checkbox" name="widget_enabled" value="1" <?php checked( 1, (int) $s['widget_enabled'] ); ?> /> <?php esc_html_e( 'Show the chat widget on the storefront', 'vegax-support' ); ?></label><br />
 							<label><input type="checkbox" name="order_lookup_enabled" value="1" <?php checked( 1, (int) $s['order_lookup_enabled'] ); ?> /> <?php esc_html_e( 'Allow the agent to look up a customer\'s own order status', 'vegax-support' ); ?></label><br />
-							<label><input type="checkbox" name="share_customer_email" value="1" <?php checked( 1, (int) $s['share_customer_email'] ); ?> /> <?php esc_html_e( 'Send the customer e-mail with order events (needed for proactive order updates)', 'vegax-support' ); ?></label>
+							<label><input type="checkbox" name="share_customer_email" value="1" <?php checked( 1, (int) $s['share_customer_email'] ); ?> /> <?php esc_html_e( 'Send the customer e-mail with order events (needed for proactive order updates)', 'vegax-support' ); ?></label><br />
+							<label><input type="checkbox" name="agent_ready_enabled" value="1" <?php checked( 1, (int) $s['agent_ready_enabled'] ); ?> /> <?php esc_html_e( 'Publish Agent-Ready files and read-only MCP endpoint', 'vegax-support' ); ?></label>
+							<p class="description"><?php esc_html_e( 'Serves /agents.md, /llms.txt, /.well-known/ucp and /wp-json/vegax/v1/agent-ready/mcp from your own public store data. No new outbound calls.', 'vegax-support' ); ?></p>
+							<?php if ( is_array( $ar_log ) && ! empty( $ar_log['counters'] ) ) : ?>
+								<p class="description"><?php
+								$ar_c = is_array( $ar_log['counters'] ) ? $ar_log['counters'] : array();
+								printf(
+									/* translators: 1: total events, 2: answered count. */
+									esc_html__( 'Agent activity: %1$d events, %2$d answered.', 'vegax-support' ),
+									isset( $ar_c['total'] ) ? (int) $ar_c['total'] : 0,
+									isset( $ar_c['answered'] ) ? (int) $ar_c['answered'] : 0
+								);
+								?></p>
+							<?php endif; ?>
 						</td>
 					</tr>
 					<tr>
@@ -645,14 +660,6 @@ class Vegax_AIS_Admin {
 
 			<p class="description" style="max-width:760px;margin-top:18px">
 				<?php esc_html_e( 'Vegax receives your product catalogue, your policy pages and order status events so the agent can answer customers. Customer e-mail addresses are hashed unless you enable the e-mail option above. No order addresses or payment details are ever sent.', 'vegax-support' ); ?>
-			</p>
-
-			<p class="description" style="max-width:760px">
-				<?php esc_html_e( 'This plugin is free and open source', 'vegax-support' ); ?>
-				(<a href="<?php echo esc_url( 'https://github.com/JulianClaw/vegax-support' ); ?>" target="_blank" rel="noopener noreferrer">GitHub</a>).
-				<?php esc_html_e( 'If it saves you time, a review on', 'vegax-support' ); ?>
-				<a href="<?php echo esc_url( 'https://wordpress.org/support/plugin/vegax-support/reviews/' ); ?>" target="_blank" rel="noopener noreferrer">WordPress.org</a>
-				<?php esc_html_e( 'helps other store owners find it.', 'vegax-support' ); ?>
 			</p>
 		</div>
 		<?php

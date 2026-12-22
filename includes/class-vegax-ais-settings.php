@@ -33,6 +33,7 @@ class Vegax_AIS_Settings {
 			'agent_name'               => 'Vegax Support',
 			'brand_color'              => '#07A87F',
 			'widget_enabled'           => 1,
+			'agent_ready_enabled'      => 1,
 			'order_lookup_enabled'     => 1,
 			'share_customer_email'     => 0,
 			'consent_sync'             => 0,
@@ -41,6 +42,16 @@ class Vegax_AIS_Settings {
 			'store_id_override'        => '',
 			'faqs_text'                => '',
 			'custom_rules_text'        => '',
+			// 1.1.0 — abandoned cart recovery. Off by default: nothing is captured and no
+			// mail is sent until the merchant switches it on.
+			'ac_enabled'               => 0,
+			'ac_steps'                 => '1,24,48',
+			'ac_max_per_hour'          => 25,
+			'ac_expire_days'           => 14,
+			'ac_delete_days'           => 90,
+			'ac_subject'               => '',
+			'ac_require_opt_in'        => 0,
+			'ac_wp_mail_fallback'      => 0,
 		);
 	}
 

@@ -1,48 +1,34 @@
-=== Vegax Support – AI Customer Support & Order Status for WooCommerce ===
+=== Vegax Support ===
 Contributors: vegaxclaw
-Tags: woocommerce, live chat, free live chat, order tracking, ai chatbot
+Tags: woocommerce, customer support, live chat, abandoned cart, cart recovery
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.15
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 WC requires at least: 7.0
 WC tested up to: 11.1
 
-WooCommerce AI support: answers from your catalogue and checks a customer's own order status. Free plan: 100 conversations a month.
+WooCommerce support agent: answers from your catalogue, order status in chat, abandoned cart recovery.
 
 == Description ==
 
-**Free plan: 100 conversations a month, no card required.** Install, connect, and answer real customer questions before you decide anything about a paid plan.
-
-Plans, and what each one covers:
-
-* **Free** - $0 - 100 conversations a month.
-* **Starter** - $79/month - 500 conversations a month.
-* **Pro** - $199/month - 2,500 conversations a month.
-* **Enterprise** - $399/month - 10,000 conversations a month.
-
-Annual billing is available on the service site. These numbers are the same ones shown on the plugin directory listing and in the app listing, so you can compare without opening three tabs.
+* **Agent-Ready:** publishes `/agents.md`, `/llms.txt`, `/.well-known/ucp` and a read-only MCP endpoint (`/wp-json/vegax/v1/agent-ready/mcp`) automatically from your own store data, so AI agents can read your catalogue and ask the Agent Support Agent.
 
 [Vegax Support](https://vegaxclaw.com/woocommerce) puts a support agent on your WooCommerce store. It reads your product catalogue and policy pages, so it answers from what you actually sell and how you actually do business &mdash; never on guesses.
 
 * Answers product, price, stock, shipping and returns questions.
 * Lets a customer check their own order status right in the chat (WISMO).
 * Replies in the language the customer writes in.
+* Your agent's name and photo appear in the chat header &mdash; set them in the Vegax dashboard, not in WordPress.
 * Chat bubble appears on your storefront without editing your theme.
+* Optional abandoned cart recovery: a reminder after 1 hour, 1 day and 2 days (the steps are yours to set), with a link that puts the shopper's exact cart back and takes them straight to checkout.
 * Works with WooCommerce High-Performance Order Storage and the legacy post tables.
 
 The [Vegax service](https://vegaxclaw.com) is required. The plugin itself is open-source (GPL) and is never locked or broken: you see the settings screen, the connect screen, the notices and the uninstall flow with or without a subscription. Only the answering engine lives outside your site.
 
 A 7-day free trial is included. After the trial you can choose a plan to keep the service running. See [vegaxclaw.com/woocommerce](https://vegaxclaw.com/woocommerce) for current plans and pricing.
-
-== Screenshots ==
-
-1. The chat bubble on a live storefront - no theme edit, no template override.
-2. Answers come from your own catalogue: products, variants and prices shown inside the chat.
-3. When a policy is not published on your site, it says so instead of inventing one.
-4. The same widget on a phone, answering shipping and returns questions.
 
 == External services ==
 
@@ -66,12 +52,17 @@ The plugin contacts the Vegax service in two situations. (1) When an administrat
 * **Token refresh** (only for stores connected with the expiring-token connection, only when the access token is close to expiry, and only while the data-sharing consent checkbox is ticked): the store key, the refresh token and the plugin version, so the service can issue a fresh token pair. This runs in the background and is never triggered by a shopper's page view.
 * **Pairing request** (only when the administrator uses the one-time pairing code or the Connect with Vegax authorization): the site URL, the one-time code and the plugin version; the **Connect with Vegax** authorization also sends the OAuth `state` value.
 * **Identity token** (only when the administrator switches on Identity verification, and only for a signed-in customer): a short-lived signed token carrying the customer id and the store key, and an expiry. It is a signature, not personal data &mdash; no name, e-mail or address is included.
+* **Abandoned cart reminder** (only when the administrator switches cart recovery on, and only while the data-sharing consent checkbox is ticked): the shopper's e-mail address, first name, the cart contents (product name, quantity and line total for each item), the cart total and currency, the reminder step, the rendered subject line and message body, and the recovery and unsubscribe links. This is sent once per configured step, from a background job &mdash; never from a shopper's page view &mdash; and the service uses it to send that one e-mail. The same data is stored in a table on your own site (see below) until it is deleted.
 
 The storefront chat widget script is loaded from the Vegax service so replies can be generated. It is only loaded when (a) the widget is enabled in the settings, (b) the store is connected to the service, and (c) the data-sharing consent checkbox is ticked. Turning consent off removes the script from the storefront on the next page view.
 
 **What is never sent**
 
-Customer names, addresses, phone numbers, order addresses and payment details are never transmitted. Your WordPress or WooCommerce credentials are never transmitted. No order data leaves your store in bulk: an order lookup answers either the single order a customer identified (when they supply the order number) or, when they only give the e-mail address they ordered with, at most the five most recent orders for that address.
+Customer names, addresses, phone numbers, order addresses and payment details are never transmitted. The abandoned cart table stores only the e-mail address, the first name and the cart snapshot &mdash; no address, phone number or payment data &mdash; and it is dropped when the plugin is uninstalled. Your WordPress or WooCommerce credentials are never transmitted. No order data leaves your store in bulk: an order lookup answers either the single order a customer identified (when they supply the order number) or, when they only give the e-mail address they ordered with, at most the five most recent orders for that address.
+
+**Agent-Ready endpoints (served locally by this plugin)**
+
+When the **Agent-Ready** feature is enabled (on by default), your store serves its own public `/agents.md`, `/llms.txt`, `/.well-known/ucp` files and a read-only MCP endpoint at `/wp-json/vegax/v1/agent-ready/mcp`. These endpoints read only public catalogue and policy-page data from your site. They do not send anything to Vegax and do not expose customer names, addresses, e-mails, phone numbers, payment details or order data. Turn the feature off in **WooCommerce &gt; Vegax Support** to stop serving those paths.
 
 == Installation ==
 
@@ -91,17 +82,13 @@ It answers common questions and order-status lookups. It does not handle escalat
 
 Yes, through the widget. That is the point &mdash; so customers get immediate answers.
 
-= Is there a free plan? =
-
-Yes. The free plan covers 100 conversations a month with no card required: the widget answers from your catalogue and policy pages, and order-status lookups work the same way they do on a paid plan. If you outgrow it, you choose a plan; if you stop, the plugin keeps working as software and simply stops answering.
-
 = Where can I see the current plans and pricing? =
 
 At [vegaxclaw.com/woocommerce](https://vegaxclaw.com/woocommerce).
 
 = Is the plugin open source? =
 
-Yes, it is GPL-2.0-or-later. The Vegax service is a paid subscription; the plugin itself is never locked or broken when the subscription expires. The source code, issue tracker and release history are public at [github.com/JulianClaw/vegax-support](https://github.com/JulianClaw/vegax-support) &mdash; the same files that are released here.
+Yes, it is GPL-2.0-or-later. The Vegax service is a paid subscription; the plugin itself is never locked or broken when the subscription expires.
 
 == Developers ==
 
@@ -114,44 +101,34 @@ The plugin exposes these filters, so a site can adapt the integration without ed
 * `vegax_ais_heartbeat_payload` &mdash; add or remove fields in the daily heartbeat.
 * `vegax_ais_order_event_payload` &mdash; add or remove fields in the order-status event.
 * `vegax_ais_tracking_items` &mdash; change the shipment tracking items read from an order.
-
-== Source code ==
-
-The plugin is GPL-2.0-or-later, and its source is public at [github.com/JulianClaw/vegax-support](https://github.com/JulianClaw/vegax-support). Those are the same files released here, so the code on WordPress.org can be compared line by line. Bug reports and pull requests are welcome on the issue tracker; security reports should go to support@vegaxclaw.com rather than a public issue.
+* `vegax_ais_abandoned_payload` &mdash; add or remove fields in the abandoned-cart reminder payload.
 
 == Changelog ==
 
-= 1.0.15 =
+= 1.1.1 =
 
-* The description now lists the plans with the same prices and conversation limits used in the app listing, so the two listings cannot drift apart.
+* Added the Agent-Ready feature (on by default): auto-publishes `/agents.md`, `/llms.txt`, `/.well-known/ucp` and a read-only MCP endpoint `/wp-json/vegax/v1/agent-ready/mcp` built from the store's own public WooCommerce catalogue and pages.
+* The MCP endpoint exposes 8 read-only tools: `search_catalog`, `get_product`, `get_policy`, `get_contact`, `get_shipping_policy`, `get_availability`, `get_order_help`, `ask_store_agent`. It returns explicit handoffs when a fact is not published; it never invents email addresses, stock, prices or order status.
+* Added an Agent-Ready toggle and local activity summary to the settings screen; added cleanup of the local activity option on uninstall.
 
-= 1.0.14 =
+= 1.1.0 =
+* Chat now shows **product cards** inside the conversation: your shopper's question is matched against the catalogue and up to three cards appear with the product photo, price and available variants (size, colour) plus stock state. Cards are served by the Vegax service, so this arrives without any plugin update; the widget also shows your support agent's name and photo in the conversation header.
+* New: the chat header can show your support agent's **name and photo**. Both are set once in the Vegax dashboard (the same place the Shopify app is configured) — no plugin setting, no theme edit, and the storefront picks the change up on the next page load.
 
-* Adds the screenshots section: the widget on a live storefront, a catalogue answer with variants and prices, an unpublished-policy answer, and the mobile view.
-
-= 1.0.13 =
-
-* The free plan is stated in the short description and at the top of the description, where the plugin directory actually shows it.
-
-= 1.0.12 =
-
-* The listing now states the free plan (100 conversations a month, no card) instead of leaving it to be discovered after install.
-* Plugin name includes what it does, so it is findable by search inside WordPress and on the plugin directory.
-* Tags updated to match how store owners search for support plugins.
-
-= 1.0.11 =
-
-* Maintenance release. The public repository now carries a security policy (how to report a vulnerability privately, and what the plugin does and does not handle). No functional change to the plugin code.
-* Tested against WordPress 7.1.
-
-= 1.0.10 =
-
-* The plugin source code, issue tracker and release history are public at https://github.com/JulianClaw/vegax-support (GPL-2.0-or-later, same files as released here), and the readme now says so.
-* The settings screen adds one line of text with two links: the public source code, and the WordPress.org review page. It is plain text inside the settings screen &mdash; no pop-up, no site-wide notice, no dismissal prompt and no incentive of any kind.
+* New: **abandoned cart recovery**, off by default. A shopper who starts a checkout and leaves an e-mail address is remembered, and an hourly background job asks the Vegax service to send the reminder ladder the merchant configured (1 h, 24 h and 48 h out of the box; up to five steps, all editable).
+* The reminder mail contains the cart itself (item, quantity and line price), links back to a real checkout with the exact cart restored, and a one-click unsubscribe link. Unsubscribing is permanent and is checked again immediately before every send.
+* Capture works on both the classic (shortcode) checkout and the block checkout. A completed order &mdash; thankyou page, processing or completed status &mdash; closes every open reminder for that shopper, so nobody is reminded about an order they already placed.
+* Sending goes through the Vegax service with the same HMAC signature as every other request, so the store needs no SMTP credentials and its web server never sends bulk mail. A `wp_mail()` fallback exists but is off unless the administrator ticks it.
+* Safety rails: a hard cap on mails per hour, a maximum of three attempts per step, a stop date (14 days by default) after which a cart is no longer reminded, and automatic deletion of finished carts after the retention period (90 days by default). Nothing is captured while the feature switch is off.
+* Consent is respected in both directions: reminders require the store's data-sharing consent to still be ticked, and an optional switch limits reminders to shoppers who recorded a marketing opt-in at checkout or on their account.
+* New **WooCommerce &gt; Vegax Cart Recovery** screen: on/off switch, step hours, subject template, hourly cap, retention, opt-in rule, fallback sending, counters (carts saved, waiting, reminded, link opened, recovered, unsubscribed), the ten most recent carts and a delete-everything button. Every action is capability checked and nonce protected.
+* New public route `GET /wp-json/vegax/v1/unsubscribe?token=…`, protected by the per-cart token itself: it only stops mail to that one address and never reveals cart data or the token.
+* Uninstalling now drops the abandoned cart table and removes every scheduled job, including the new hourly one.
+* Readme: the data disclosure lists the abandoned-cart payload, and the plugin's privacy policy text covers the stored cart.
 
 = 1.0.9 =
 
-* Security: the `/health` REST route is now restricted to WordPress administrators (`manage_options`). It reports plugin, WooCommerce, WordPress and PHP versions plus connection and synchronisation state, so it must not be readable by an anonymous visitor. Nothing in the Vegax service called that route, so no functionality changed.
+Security release: the /health REST route now requires the manage_options capability, the signature check for /order-lookup and /knowledge moved into each route's permission_callback, credentials are no longer printed in the settings page, and consent is enforced on every path.
 * The signature check for the `/order-lookup` and `/knowledge` routes now runs in each route's `permission_callback` (the documented place for authorisation) instead of only inside the callback body, so every route declares its access rule explicitly.
 * The saved store token and secret are no longer printed back into the settings HTML. An empty field now means "keep the stored value", and **Disconnect** is the way to erase credentials, so a shop manager can no longer read the signing secret in the page source.
 * A pairing link received by URL no longer changes settings by itself: the code is only staged until the administrator confirms it with the nonce-protected Connect button.
@@ -200,9 +177,17 @@ The plugin is GPL-2.0-or-later, and its source is public at [github.com/JulianCl
 
 == Upgrade Notice ==
 
+= 1.1.1 =
+
+New Agent-Ready feature: your store now automatically serves `/agents.md`, `/llms.txt`, `/.well-known/ucp` and a read-only MCP endpoint for AI agents. No new outbound calls. You can turn it off under WooCommerce > Vegax Support.
+
+= 1.1.0 =
+
+Adds optional abandoned-cart recovery (off by default) and lets the chat header show your agent's name and photo, set in your Vegax dashboard. Chat, catalogue sync, order lookup and consent behaviour are unchanged.
+
 = 1.0.9 =
 
-Security release. The status route is now administrator-only, every route declares its own access rule, saved credentials are no longer printed back into the settings page, Disconnect removes every credential, saved status and scheduled job, and data sharing is enforced on requests in both directions. Please update.
+Security release: the status route is now administrator-only, the signature check moved into each route's permission_callback, credentials are no longer printed in the settings page, and consent is enforced on every path.
 
 = 1.0.8 =
 
