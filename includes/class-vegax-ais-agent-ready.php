@@ -446,14 +446,14 @@ class Vegax_AIS_Agent_Ready {
 	 */
 	protected static function tool_schemas() {
 		return array(
-			array( 'name' => 'search_catalog', 'description' => 'Search published WooCommerce products.', 'inputSchema' => array( 'type' => 'object', 'properties' => array( 'query' => array( 'type' => 'string' ) ) ) ),
-			array( 'name' => 'get_product', 'description' => 'Read one product by id or handle.', 'inputSchema' => array( 'type' => 'object', 'properties' => array( 'id' => array( 'type' => 'string' ), 'handle' => array( 'type' => 'string' ) ) ) ),
-			array( 'name' => 'get_policy', 'description' => 'Read contact, shipping, returns, terms, availability and order help.', 'inputSchema' => array( 'type' => 'object', 'properties' => array( 'topic' => array( 'type' => 'string' ) ) ) ),
-			array( 'name' => 'get_contact', 'description' => 'Return the store contact path (never invents an email).', 'inputSchema' => array( 'type' => 'object', 'properties' => array() ) ),
-			array( 'name' => 'get_shipping_policy', 'description' => 'Return the shipping policy or an explicit handoff.', 'inputSchema' => array( 'type' => 'object', 'properties' => array() ) ),
-			array( 'name' => 'get_availability', 'description' => 'Check live catalogue/product availability.', 'inputSchema' => array( 'type' => 'object', 'properties' => array( 'id' => array( 'type' => 'string' ) ) ) ),
-			array( 'name' => 'get_order_help', 'description' => 'Return safe order-status handoff steps.', 'inputSchema' => array( 'type' => 'object', 'properties' => array() ) ),
-			array( 'name' => 'ask_store_agent', 'description' => 'Agent Support Agent: answer a buyer/agent question from local store facts, or handoff.', 'inputSchema' => array( 'type' => 'object', 'properties' => array( 'query' => array( 'type' => 'string' ) ), 'required' => array( 'query' ) ) ),
+			array( 'name' => 'search_catalog', 'description' => 'Search published WooCommerce products.', 'inputSchema' => array( 'type' => 'object', 'properties' => array( 'query' => array( 'type' => 'string', 'maxLength' => 200 ) ), 'additionalProperties' => false ) ),
+			array( 'name' => 'get_product', 'description' => 'Read one product by id or handle.', 'inputSchema' => array( 'type' => 'object', 'properties' => array( 'id' => array( 'type' => 'string', 'maxLength' => 120 ), 'handle' => array( 'type' => 'string', 'maxLength' => 120 ) ), 'additionalProperties' => false ) ),
+			array( 'name' => 'get_policy', 'description' => 'Read contact, shipping, returns, terms, availability and order help.', 'inputSchema' => array( 'type' => 'object', 'properties' => array( 'topic' => array( 'type' => 'string', 'maxLength' => 80 ) ), 'additionalProperties' => false ) ),
+			array( 'name' => 'get_contact', 'description' => 'Return the store contact path (never invents an email).', 'inputSchema' => array( 'type' => 'object', 'properties' => array(), 'additionalProperties' => false ) ),
+			array( 'name' => 'get_shipping_policy', 'description' => 'Return the shipping policy or an explicit handoff.', 'inputSchema' => array( 'type' => 'object', 'properties' => array(), 'additionalProperties' => false ) ),
+			array( 'name' => 'get_availability', 'description' => 'Check live catalogue/product availability.', 'inputSchema' => array( 'type' => 'object', 'properties' => array( 'id' => array( 'type' => 'string', 'maxLength' => 120 ) ), 'additionalProperties' => false ) ),
+			array( 'name' => 'get_order_help', 'description' => 'Return safe order-status handoff steps.', 'inputSchema' => array( 'type' => 'object', 'properties' => array(), 'additionalProperties' => false ) ),
+			array( 'name' => 'ask_store_agent', 'description' => 'Agent Support Agent: answer a buyer/agent question from local store facts, or handoff.', 'inputSchema' => array( 'type' => 'object', 'properties' => array( 'query' => array( 'type' => 'string', 'maxLength' => 500 ) ), 'required' => array( 'query' ), 'additionalProperties' => false ) ),
 		);
 	}
 
@@ -545,6 +545,40 @@ class Vegax_AIS_Agent_Ready {
 	}
 
 	/**
+	 * Best-effort client IP for public rate limiting.
+	 *
+	 * @return string
+	 */
+	protected static function client_ip() {
+		$ip = isset( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ) : '';
+		if ( '' === $ip && isset( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) {
+			$parts = explode( ',', sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) );
+			$ip    = trim( (string) $parts[0] );
+		}
+		if ( '' === $ip && isset( $_SERVER['REMOTE_ADDR'] ) ) {
+			$ip = sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) );
+		}
+		return substr( $ip, 0, 64 );
+	}
+
+	/**
+	 * Sliding-window limiter: 60 requests/min per IP for the public MCP endpoint.
+	 *
+	 * @return bool
+	 */
+	protected static function rate_ok() {
+		$key = 'vegax_ar_rl_' . md5( self::client_ip() );
+		$d   = get_transient( $key );
+		$now = time();
+		if ( ! is_array( $d ) || empty( $d['start'] ) || ( $now - (int) $d['start'] ) >= 60 ) {
+			$d = array( 'start' => $now, 'n' => 0 );
+		}
+		$d['n'] = (int) ( isset( $d['n'] ) ? $d['n'] : 0 ) + 1;
+		set_transient( $key, $d, 120 );
+		return $d['n'] <= 60;
+	}
+
+	/**
 	 * Register the MCP REST route.
 	 *
 	 * @return void
@@ -568,6 +602,13 @@ class Vegax_AIS_Agent_Ready {
 	 * @return WP_REST_Response
 	 */
 	public static function rest_mcp( $request ) {
+		if ( ! self::rate_ok() ) {
+			return new WP_REST_Response( array( 'jsonrpc' => '2.0', 'id' => null, 'error' => array( 'code' => -32029, 'message' => 'rate limited' ) ), 429 );
+		}
+		$raw_body = (string) $request->get_body();
+		if ( strlen( $raw_body ) > 32768 ) {
+			return new WP_REST_Response( array( 'jsonrpc' => '2.0', 'id' => null, 'error' => array( 'code' => -32600, 'message' => 'request too large' ) ), 413 );
+		}
 		$body = $request->get_json_params();
 		if ( ! is_array( $body ) ) {
 			return new WP_REST_Response( array( 'jsonrpc' => '2.0', 'id' => null, 'error' => array( 'code' => -32700, 'message' => 'invalid json' ) ), 400 );
@@ -583,6 +624,9 @@ class Vegax_AIS_Agent_Ready {
 		if ( '' === $agent ) {
 			$ua    = isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '';
 			$agent = substr( $ua, 0, 80 );
+		}
+		if ( 'ping' === $method ) {
+			return new WP_REST_Response( array( 'jsonrpc' => '2.0', 'id' => $id, 'result' => array() ), 200 );
 		}
 		if ( 'initialize' === $method ) {
 			self::log_event( $agent, 'initialize', '', true );
@@ -605,6 +649,14 @@ class Vegax_AIS_Agent_Ready {
 		if ( 'tools/call' === $method ) {
 			$name = isset( $params['name'] ) ? sanitize_text_field( (string) $params['name'] ) : '';
 			$args = isset( $params['arguments'] ) && is_array( $params['arguments'] ) ? $params['arguments'] : array();
+			foreach ( array( 'query', 'id', 'handle', 'topic' ) as $arg_key ) {
+				if ( isset( $args[ $arg_key ] ) && ! is_string( $args[ $arg_key ] ) ) {
+					return new WP_REST_Response( array( 'jsonrpc' => '2.0', 'id' => $id, 'error' => array( 'code' => -32602, 'message' => 'Invalid params' ) ), 200 );
+				}
+			}
+			if ( isset( $args['query'] ) ) { $args['query'] = substr( $args['query'], 0, 500 ); }
+			if ( isset( $args['id'] ) ) { $args['id'] = substr( $args['id'], 0, 120 ); }
+			if ( isset( $args['handle'] ) ) { $args['handle'] = substr( $args['handle'], 0, 120 ); }
 			$res  = self::call_tool( $name, $args );
 			if ( null === $res ) {
 				self::log_event( $agent, $name, '', false );

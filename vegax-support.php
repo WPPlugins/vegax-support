@@ -3,7 +3,7 @@
  * Plugin Name:       Vegax Support
  * Plugin URI:        https://vegaxclaw.com/woocommerce
  * Description:       Customer support for WooCommerce. Answers product, shipping and returns questions from your own catalogue, lets a signed Vegax service look up a customer's own order status (WISMO) without exporting your customer data, and can bring shoppers back to an abandoned cart with a working recovery link.
- * Version:          1.1.1
+ * Version:          1.1.2
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Author:            Vegax (NCK Group LLC)
@@ -20,7 +20,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'VEGAX_AIS_VERSION', '1.1.1' );
+define( 'VEGAX_AIS_VERSION', '1.1.2' );
 define( 'VEGAX_AIS_FILE', __FILE__ );
 define( 'VEGAX_AIS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'VEGAX_AIS_URL', plugin_dir_url( __FILE__ ) );
